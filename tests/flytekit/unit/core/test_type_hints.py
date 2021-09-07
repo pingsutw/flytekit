@@ -1275,3 +1275,15 @@ def test_conditional_asymmetric_return():
 
     assert consume_outputs(my_input=4, seed=7) == 32
     assert consume_outputs(my_input=4) == 16
+
+
+def test_error_messages():
+    @task
+    def foo(a: dict, b: str) -> typing.Tuple[int, str]:
+        return 10, "hello"
+
+    @task
+    def foo2(a: int, b: str) -> typing.Tuple[int, str]:
+        return "hello", 10
+
+    foo(a="hello", b=10)
