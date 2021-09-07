@@ -2,8 +2,6 @@ name: Build
 
 on:
   push:
-    branches:
-    - master
   pull_request:
 
 jobs:
@@ -31,8 +29,9 @@ jobs:
         # Look to see if there is a cache hit for the corresponding requirements files
         key: ${{ format('{0}-pip-{1}', runner.os, hashFiles('dev-requirements.txt', format('requirements{0}.txt', matrix.spark-version-suffix))) }}
     - name: Install dependencies
+      timeout-minutes: 30
       run: |
-        python -m pip install --upgrade pip setuptools wheel
+        python -m pip install pip==21.2.4 setuptools==57.4.0 wheel==0.37.0
         make setup${{ matrix.spark-version-suffix }}
         make -C plugins install-all-dev
         pip freeze
@@ -56,7 +55,7 @@ jobs:
     - name: Codecov
       uses: codecov/codecov-action@v1
       with:
-        fail_ci_if_error: true # optional (default = false)
+        fail_ci_if_error: false # optional (default = false)
 
   docs:
     runs-on: ubuntu-latest
