@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - image1
   create:
     tags:
       - v*
@@ -23,13 +24,13 @@ jobs:
         uses: whoan/docker-build-with-cache-action@v5
         with:
           # https://docs.github.com/en/packages/learn-github-packages/publishing-a-package
-          username: "${{ secrets.FLYTE_BOT_USERNAME }}"
-          password: "${{ secrets.FLYTE_BOT_PAT }}"
+          username: "${{ secrets.KEVIN_USERNAME }}"
+          password: "${{ secrets.KEVIN_PASSWORD }}"
           image_name: ${{ github.repository_owner }}/flytekit
           image_tag: sqlalchemy-${{ github.sha }}
           push_git_tag: true
           push_image_and_stages: true
           registry: ghcr.io
-          build_extra_args: "--compress=true --build-arg=tag=ghcr.io/${{ github.repository_owner }}/flytekit:sqlalchemy-${{ github.sha }}"
+          build_extra_args: "--compress=true --build-arg=tag=pingsutw/flytekit:sqlalchemy-${{ github.sha }}"
           context: "./plugins/flytekit-sqlalchemy/flytekitplugins/"
           dockerfile: sqlalchemy/Dockerfile
