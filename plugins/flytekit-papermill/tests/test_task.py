@@ -2,10 +2,10 @@ import datetime
 import os
 
 from flytekitplugins.papermill import NotebookTask
+from .testdata.datatype import X
 
 from flytekit import kwtypes
 from flytekit.types.file import PythonNotebook
-from plugins.tests.papermilltests.testdata.datatype import X
 
 
 def _get_nb_path(name: str, suffix: str = "", abs: bool = True, ext: str = ".ipynb") -> str:
