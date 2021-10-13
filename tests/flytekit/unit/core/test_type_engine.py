@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass
 from datetime import timedelta
 from enum import Enum
 
+import pandas as pd
 import pytest
 from dataclasses_json import DataClassJsonMixin, dataclass_json
 from flyteidl.core import errors_pb2
@@ -12,6 +13,7 @@ from google.protobuf import json_format as _json_format
 from google.protobuf import struct_pb2 as _struct
 from marshmallow_jsonschema import JSONSchema
 
+from flytekit import kwtypes
 from flytekit.common.exceptions import user as user_exceptions
 from flytekit.core.context_manager import FlyteContext, FlyteContextManager
 from flytekit.core.type_engine import (
@@ -30,6 +32,7 @@ from flytekit.models.types import LiteralType, SimpleType
 from flytekit.types.directory.types import FlyteDirectory
 from flytekit.types.file import JPEGImageFile
 from flytekit.types.file.file import FlyteFile, FlyteFilePathTransformer
+from flytekit.types.schema import FlyteSchema
 
 
 def test_type_engine():
@@ -498,6 +501,58 @@ def test_dataclass_int_preserving():
     o = TestStructD(s=InnerStruct(a=5, b=None, c=[1, 2, 3]), m={"a": [5]})
     lv = tf.to_literal(ctx, o, TestStructD, tf.get_literal_type(TestStructD))
     ot = tf.to_python_value(ctx, lv=lv, expected_python_type=TestStructD)
+    assert ot == o
+
+
+mySchema = FlyteSchema[kwtypes(name=str)]
+
+
+from json import JSONEncoder
+
+
+def _default(self, obj):
+    return getattr(obj.__class__, "to_json", _default.default)(obj)
+
+
+_default.default = JSONEncoder().default
+JSONEncoder.default = _default
+
+
+@dataclass_json
+@dataclass
+class TestSchemaStruct(object):
+    a: mySchema
+
+
+def test_flyte_schema_in_dataclass():
+    s = mySchema()
+    df = pd.DataFrame(data={"name": ["a", "b", "c"]})
+    s.open().write(df)
+    o = TestSchemaStruct(a=s)
+
+    ctx = FlyteContext.current_context()
+    tf = DataclassTransformer()
+    lt = tf.get_literal_type(TestSchemaStruct)
+    lv = tf.to_literal(ctx, o, TestSchemaStruct, lt)
+    ot = tf.to_python_value(ctx, lv=lv, expected_python_type=TestSchemaStruct)
+    # assert o == o
+    # assert ot == o
+
+
+@dataclass_json
+@dataclass
+class TestFileStruct(object):
+    a: FlyteFile
+
+
+def test_flyte_file_in_dataclass():
+    o = TestFileStruct(a=FlyteFile("s3://tmp/file.jpeg"))
+
+    ctx = FlyteContext.current_context()
+    tf = DataclassTransformer()
+    lt = tf.get_literal_type(TestFileStruct)
+    lv = tf.to_literal(ctx, o, TestFileStruct, lt)
+    ot = tf.to_python_value(ctx, lv=lv, expected_python_type=TestFileStruct)
     assert ot == o
 
 

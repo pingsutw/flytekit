@@ -219,6 +219,7 @@ class DataclassTransformer(TypeTransformer[object]):
             )
         schema = None
         try:
+            print("\nschema:", t.schema())
             schema = JSONSchema().dump(cast(DataClassJsonMixin, t).schema())
         except Exception as e:
             logger.warn("failed to extract schema for object %s, (will run schemaless) error: %s", str(t), e)
@@ -235,6 +236,11 @@ class DataclassTransformer(TypeTransformer[object]):
             raise AssertionError(
                 f"Dataclass {python_type} should be decorated with @dataclass_json to be " f"serialized correctly"
             )
+        print()
+        print("Kevin Kevin")
+        print("Python_val: ", python_val)
+        print("Python json: ", cast(DataClassJsonMixin, python_val).to_json())
+        print("generic: ", _json_format.Parse(cast(DataClassJsonMixin, python_val).to_json(), _struct.Struct()))
         return Literal(
             scalar=Scalar(generic=_json_format.Parse(cast(DataClassJsonMixin, python_val).to_json(), _struct.Struct()))
         )

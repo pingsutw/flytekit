@@ -185,6 +185,9 @@ class FlyteFile(os.PathLike, typing.Generic[T]):
         else:
             return self._path == other
 
+    def to_json(self):
+        return self._path
+
     @property
     def downloaded(self) -> bool:
         return self._downloaded

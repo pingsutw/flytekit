@@ -184,6 +184,9 @@ class FlyteSchema(object):
     def format(cls) -> SchemaFormat:
         return SchemaFormat.PARQUET
 
+    def to_json(self):
+        return {"format": self.format()}
+
     def __class_getitem__(
         cls, columns: typing.Dict[str, typing.Type], fmt: SchemaFormat = SchemaFormat.PARQUET
     ) -> Type[FlyteSchema]:
