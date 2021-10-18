@@ -18,6 +18,7 @@ from flytekit.common import utils as common_utils
 from flytekit.configuration import platform as platform_config
 from flytekit.configuration import sdk as sdk_config
 from flytekit.configuration import set_flyte_config_file
+from flytekit.core import context_manager
 from flytekit.core.interface import Interface
 from flytekit.loggers import remote_logger
 from flytekit.models import filters as filter_models
@@ -325,6 +326,11 @@ class FlyteRemote(object):
             new_remote._raw_output_data_config = raw_output_data_config
         return new_remote
 
+    def fetch(
+        self, project: str = None, domain: str = None, name: str = None, version: str = None
+    ) -> typing.Union[FlyteTask, FlyteWorkflow, FlyteTask, FlyteLaunchPlan, FlyteWorkflowExecution]:
+        ...
+
     def fetch_task(self, project: str = None, domain: str = None, name: str = None, version: str = None) -> FlyteTask:
         """Fetch a task entity from flyte admin.
 
@@ -525,6 +531,29 @@ class FlyteRemote(object):
         )
 
     #####################
+    # Convert Entities #
+    #####################
+
+    @singledispatchmethod
+    def convert(
+            self,
+            entity: typing.Union[PythonTask, WorkflowBase, LaunchPlan],
+            project: str = None,
+            domain: str = None,
+            name: str = None,
+            version: str = None,
+    ) -> typing.Union[FlyteTask, FlyteWorkflow, FlyteLaunchPlan]:
+        """Convert an entity to flyte remote representation.
+
+                :param entity: entity to convert.
+                :param project: convert entity into this project. If None, uses ``default_project`` attribute
+                :param domain: convert entity into this domain. If None, uses ``default_domain`` attribute
+                :param name: convert entity with this name. If None, uses ``entity.name``
+                :param version: convert entity with this version. If None, uses auto-generated version.
+                """
+        raise NotImplementedError(f"entity type {type(entity)} not recognized for registration")
+
+    #####################
     # Register Entities #
     #####################
 
@@ -564,7 +593,9 @@ class FlyteRemote(object):
         self, entity: WorkflowBase, project: str = None, domain: str = None, name: str = None, version: str = None
     ) -> FlyteWorkflow:
         """Register an @workflow-decorated function to flyte admin."""
+        print("Register base workflow here")
         resolved_identifiers = asdict(self._resolve_identifier_kwargs(entity, project, domain, name, version))
+
         self.client.create_workflow(
             Identifier(ResourceType.WORKFLOW, **resolved_identifiers),
             workflow_spec=self._serialize(entity, **resolved_identifiers),
@@ -882,13 +913,35 @@ class FlyteRemote(object):
         wait: bool = False,
     ) -> FlyteWorkflowExecution:
         """Execute an @workflow-decorated function."""
+        print("Register base workflow")
         resolved_identifiers = self._resolve_identifier_kwargs(entity, project, domain, name, version)
         resolved_identifiers_dict = asdict(resolved_identifiers)
+        task_identifiers_dict = None
+        for node in entity.nodes:
+            try:
+                print(resolved_identifiers.version)
+                task_identifiers_dict = deepcopy(resolved_identifiers_dict)
+                task_identifiers_dict["name"] = node.flyte_entity.name
+                self.fetch_task(**task_identifiers_dict)
+            except Exception:
+                print("task register", task_identifiers_dict)
+                print("task type", type(node.flyte_entity))
+                self.register(node.flyte_entity, **task_identifiers_dict)
+
         try:
             flyte_workflow: FlyteWorkflow = self.fetch_workflow(**resolved_identifiers_dict)
         except Exception:
+            print("get exception")
             flyte_workflow: FlyteWorkflow = self.register(entity, **resolved_identifiers_dict)
         flyte_workflow.guessed_python_interface = entity.python_interface
+
+        ctx = context_manager.FlyteContext.current_context()
+        try:
+            self.fetch_launch_plan(**resolved_identifiers_dict)
+        except Exception:
+            default_lp = LaunchPlan.get_default_launch_plan(ctx, entity)
+            self.register(default_lp, **resolved_identifiers_dict)
+
         return self.execute(
             flyte_workflow,
             inputs,
