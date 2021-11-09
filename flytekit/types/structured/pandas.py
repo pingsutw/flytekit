@@ -1,6 +1,7 @@
 import os
 import re
 import typing
+from abc import ABC
 from typing import Any, Type, TypeVar
 
 import fsspec
@@ -53,12 +54,9 @@ class PandasPersistenceHandlers(DatasetPersistenceHandler):
         return client.load_table_from_dataframe(df, table_id, job_config=job_config)
 
 
-class PandasRetrievalHandler(DatasetRetrievalHandler):
+class PandasRetrievalHandler(DatasetRetrievalHandler, ABC):
     def read_parquet(self, path) -> pd.DataFrame:
-        protocol = split_protocol(path)[0] or "file"
-        fs = fsspec.filesystem(protocol)
-        with fs.open(path) as f:
-            return pandas.read_parquet(f)
+        return pandas.read_parquet(path)
 
     def read_bigquery(self, path: str, **kwargs) -> pd.DataFrame:
         # path will be like bq://photo-313016:flyte.new_table1

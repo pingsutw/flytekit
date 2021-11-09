@@ -115,9 +115,9 @@ class FlyteDataset(object):
             if df_type not in FLYTE_DATASET_TRANSFORMER.DATASET_RETRIEVAL_HANDLERS:
                 table = FLYTE_DATASET_TRANSFORMER.DATASET_RETRIEVAL_HANDLERS[pa.Table].read_parquet(self.remote_path)
                 return FLYTE_DATASET_TRANSFORMER.DATASET_DECODING_HANDLERS[df_type].from_arrow(table)
-            if self.format() is SchemaFormat.PARQUET:
+            if self.format() == SchemaFormat.PARQUET:
                 return FLYTE_DATASET_TRANSFORMER.DATASET_RETRIEVAL_HANDLERS[df_type].read_parquet(self.remote_path)
-            elif self.format() is SchemaFormat.BIGQUERY:
+            elif self.format() == SchemaFormat.BIGQUERY:
                 return FLYTE_DATASET_TRANSFORMER.DATASET_RETRIEVAL_HANDLERS[df_type].read_bigquery(self.remote_path)
         except Exception as e:
             raise NotImplementedError(f"We don't support {df_type}", e)
@@ -347,7 +347,7 @@ class FlyteDatasetTransformerEngine(TypeTransformer[FlyteDataset]):
                 self.DATASET_PERSISTENCE_HANDLERS[type(python_val)].to_bigquery(python_val, uri)
         # 3. Python value is Dataframe and signature is FlyteDataset or dataframe
         else:
-            uri = ctx.file_access.get_random_local_path()
+            uri = ctx.file_access.get_random_remote_path()
             # Convert dataframe to arrow
             if type(python_val) not in self.DATASET_PERSISTENCE_HANDLERS:
                 python_val = self.DATASET_ENCODING_HANDLERS[type(python_val)].to_arrow(python_val)
@@ -372,18 +372,18 @@ class FlyteDatasetTransformerEngine(TypeTransformer[FlyteDataset]):
         if FlyteDataset in expected_python_type.mro():
             return expected_python_type(remote_path=uri)
 
-        if fmt is SchemaFormat.PARQUET.name:
+        if fmt == SchemaFormat.PARQUET.name:
             if expected_python_type not in self.DATASET_RETRIEVAL_HANDLERS:
                 arrow_df = self.DATASET_RETRIEVAL_HANDLERS[pa.Table].read_parquet(path=uri)
                 return self.DATASET_DECODING_HANDLERS[expected_python_type].from_arrow(arrow_df)
             return self.DATASET_RETRIEVAL_HANDLERS[expected_python_type].read_parquet(path=uri)
-        elif fmt is SchemaFormat.BIGQUERY.name:
+        elif fmt == SchemaFormat.BIGQUERY.name:
             if expected_python_type not in self.DATASET_RETRIEVAL_HANDLERS:
                 arrow_df = self.DATASET_RETRIEVAL_HANDLERS[pa.Table].read_bigquery(path=uri)
                 return self.DATASET_DECODING_HANDLERS[expected_python_type].from_arrow(arrow_df)
             return self.DATASET_RETRIEVAL_HANDLERS[expected_python_type].read_bigquery(path=uri)
         else:
-            raise ValueError(f"Not yet implemented {fmt}")
+            raise ValueError(f"Not yet implemented format {fmt}")
 
     def get_literal_type(self, t: typing.Union[Type[FlyteDataset], typing.Any]) -> LiteralType:
         return LiteralType(structured_dataset_type=self._get_dataset_type(t))
