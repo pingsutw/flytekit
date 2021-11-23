@@ -13,6 +13,7 @@ class FlyteWorkflowExecution(_execution_models.Execution):
     def __init__(self, *args, **kwargs):
         super(FlyteWorkflowExecution, self).__init__(*args, **kwargs)
         self._node_executions = None
+        self._node = None
         self._inputs = None
         self._outputs = None
 
@@ -20,6 +21,11 @@ class FlyteWorkflowExecution(_execution_models.Execution):
     def node_executions(self) -> Dict[str, _nodes.FlyteNodeExecution]:
         """Get a dictionary of node executions that are a part of this workflow execution."""
         return self._node_executions or {}
+
+    @property
+    def node(self) -> Dict[str, _nodes.FlyteNode]:
+        """Get a dictionary of node that are a part of this workflow."""
+        return self._node or {}
 
     @property
     def inputs(self) -> Dict[str, Any]:

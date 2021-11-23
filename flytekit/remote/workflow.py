@@ -20,14 +20,14 @@ class FlyteWorkflow(_hash_mixin.HashOnReferenceMixin, _workflow_models.WorkflowT
 
     def __init__(
         self,
-        nodes: List[_nodes.FlyteNode],
+        nodes: Dict[str, _nodes.FlyteNode],
         interface,
         output_bindings,
         id,
         metadata,
         metadata_defaults,
     ):
-        for node in nodes:
+        for node in nodes.values():
             for upstream in node.upstream_nodes:
                 if upstream.id is None:
                     raise _user_exceptions.FlyteAssertion(
@@ -48,7 +48,7 @@ class FlyteWorkflow(_hash_mixin.HashOnReferenceMixin, _workflow_models.WorkflowT
 
     @property
     def upstream_entities(self):
-        return set(n.executable_flyte_object for n in self._flyte_nodes)
+        return set(n.executable_flyte_object for n in self._flyte_nodes.values())
 
     @property
     def interface(self) -> _interfaces.TypedInterface:
@@ -63,7 +63,7 @@ class FlyteWorkflow(_hash_mixin.HashOnReferenceMixin, _workflow_models.WorkflowT
         return _identifier_model.ResourceType.WORKFLOW
 
     @property
-    def flyte_nodes(self) -> List[_nodes.FlyteNode]:
+    def flyte_nodes(self) -> Dict[str, _nodes.FlyteNode]:
         return self._flyte_nodes
 
     @property
@@ -136,7 +136,7 @@ class FlyteWorkflow(_hash_mixin.HashOnReferenceMixin, _workflow_models.WorkflowT
 
         # No inputs/outputs specified, see the constructor for more information on the overrides.
         wf = cls(
-            nodes=list(node_map.values()),
+            nodes=node_map,
             id=_identifier.Identifier.promote_from_model(base_model.id),
             metadata=base_model.metadata,
             metadata_defaults=base_model.metadata_defaults,

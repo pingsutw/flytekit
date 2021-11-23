@@ -1049,14 +1049,21 @@ class FlyteRemote(object):
         else:
             wf_id = self.fetch_launch_plan(lp_id.project, lp_id.domain, lp_id.name, lp_id.version).workflow_id
             flyte_entity = self.fetch_workflow(wf_id.project, wf_id.domain, wf_id.name, wf_id.version)
+            execution._node = flyte_entity.flyte_nodes
+
 
         # sync closure, node executions, and inputs/outputs
         execution._closure = self.client.get_execution(execution.id).closure
         if sync_nodes:
-            execution._node_executions = {
-                node.id.node_id: self.sync_node_execution(FlyteNodeExecution.promote_from_model(node), flyte_entity)
-                for node in iterate_node_executions(self.client, execution.id)
-            }
+            execution._node_executions = {}
+            for node in iterate_node_executions(self.client, execution.id):
+                execution._node_executions[node.id.node_id] = self.sync_node_execution(FlyteNodeExecution.promote_from_model(node), flyte_entity)
+                if node.id.node_id not in {constants.START_NODE_ID, constants.END_NODE_ID}:
+                    execution.node[node.id.node_id].flyte_entity._executions = execution.node_executions[node.id.node_id].executions
+            # execution._node_executions = {
+            #     node.id.node_id: self.sync_node_execution(FlyteNodeExecution.promote_from_model(node), flyte_entity)
+            #     for node in iterate_node_executions(self.client, execution.id)
+            # }
         return self._assign_inputs_and_outputs(execution, execution_data, flyte_entity.interface)
 
     def sync_node_execution(
@@ -1172,11 +1179,13 @@ class FlyteRemote(object):
         if isinstance(entity_definition, FlyteTask):
             # A single task execution consists of a Flyte workflow with single node whose interface matches that of
             # the underlying task
+            entity_definition._executions = node_execution.executions
             return entity_definition.interface
 
-        for node in entity_definition.flyte_nodes:
+        for node in entity_definition.flyte_nodes.values():
             if node.id == node_execution.id.node_id:
                 if node.task_node is not None:
+                    node.flyte_entity._executions = node_execution.executions
                     return node.task_node.flyte_task.interface
                 elif node.workflow_node is not None and node.workflow_node.sub_workflow_ref is not None:
                     # Fetch the workflow and use its interface
@@ -1200,7 +1209,9 @@ class FlyteRemote(object):
                         launch_plan.workflow_id.version,
                     )
                     return workflow.interface
-
+            if isinstance(node.flyte_entity, FlyteWorkflow):
+                id = node_execution.id.node_id.split("-")[-1]
+                return self._get_node_execution_interface(node_execution, node.flyte_entity.flyte_nodes[id].flyte_entity)
         # dynamically generated nodes won't have a corresponding node in the compiled workflow closure.
         # in that case, we fetch the interface from the underlying task execution they ran
         if len(node_execution.task_executions) > 0:

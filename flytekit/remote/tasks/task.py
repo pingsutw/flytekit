@@ -25,6 +25,7 @@ class FlyteTask(_hash_mixin.HashOnReferenceMixin, _task_model.TaskTemplate):
             config=config,
         )
         self._python_interface = None
+        self._executions = None
 
     @property
     def interface(self) -> _interfaces.TypedInterface:
@@ -47,6 +48,10 @@ class FlyteTask(_hash_mixin.HashOnReferenceMixin, _task_model.TaskTemplate):
         if self._python_interface is not None:
             return
         self._python_interface = value
+
+    @property
+    def executions(self) -> Optional["FlyteTaskExecution"]:
+        return self._executions
 
     @classmethod
     def promote_from_model(cls, base_model: _task_model.TaskTemplate) -> "FlyteTask":
