@@ -412,8 +412,8 @@ class TestStruct(object):
 class TestStructB(object):
     s: InnerStruct
     m: typing.Dict[int, str]
-    n: typing.List[typing.List[int]] = None
-    o: typing.Dict[int, typing.Dict[int, int]] = None
+    n: typing.List[typing.List[int]]
+    o: typing.Dict[int, typing.Dict[int, int]]
 
 
 @dataclass_json

@@ -41,9 +41,9 @@ def task_mock(t: PythonTask) -> MagicMock:
         return m(*args, **kwargs)
 
     _captured_fn = t.execute
-    t.execute = _log
+    t.__setattr__("execute", _log)
     yield m
-    t.execute = _captured_fn
+    t.__setattr__("execute", _captured_fn)
 
 
 def patch(target: Union[PythonTask, WorkflowBase, ReferenceEntity]):

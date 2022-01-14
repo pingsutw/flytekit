@@ -133,9 +133,12 @@ class MapPythonTask(PythonTask):
         environment variable and the offset (if one's set). The offset will be set and used when the user request that the
         job runs in a number of slots less than the size of the input.
         """
-        return int(os.environ.get("BATCH_JOB_ARRAY_INDEX_OFFSET", 0)) + int(
-            os.environ.get(os.environ.get("BATCH_JOB_ARRAY_INDEX_VAR_NAME"))
-        )
+        var_name = os.environ.get("BATCH_JOB_ARRAY_INDEX_VAR_NAME")
+        offset = int(os.environ.get("BATCH_JOB_ARRAY_INDEX_OFFSET", 0))
+        if var_name is None:
+            return offset
+        else:
+            return offset + int(os.environ.get(var_name))
 
     @property
     def _outputs_interface(self) -> Dict[Any, Variable]:
@@ -147,12 +150,12 @@ class MapPythonTask(PythonTask):
         """
 
         ctx = FlyteContextManager.current_context()
-        if ctx.execution_state is not None and ctx.execution_state.mode == ExecutionState.Mode.LOCAL_WORKFLOW_EXECUTION:
+        if ctx and ctx.execution_state and ctx.execution_state.mode == ExecutionState.Mode.LOCAL_WORKFLOW_EXECUTION:
             # In workflow execution mode we actually need to use the parent (mapper) task output interface.
-            return self.interface.outputs
-        return self._run_task.interface.outputs
+            return self.interface.outputs if self.interface else None
+        return self._run_task.interface.outputs if self._run_task.interface else None
 
-    def get_type_for_output_var(self, k: str, v: Any) -> Optional[Type[Any]]:
+    def get_type_for_output_var(self, k: str, v: Any) -> Type[Any]:
         """
         We override this method from flytekit.core.base_task Task because the dispatch_execute method uses this
         interface to construct outputs. Each instance of an container_array task will however produce outputs
@@ -160,7 +163,7 @@ class MapPythonTask(PythonTask):
         from these individual outputs as the final output value.
         """
         ctx = FlyteContextManager.current_context()
-        if ctx.execution_state is not None and ctx.execution_state.mode == ExecutionState.Mode.LOCAL_WORKFLOW_EXECUTION:
+        if ctx and ctx.execution_state and ctx.execution_state.mode == ExecutionState.Mode.LOCAL_WORKFLOW_EXECUTION:
             # In workflow execution mode we actually need to use the parent (mapper) task output interface.
             return self._python_interface.outputs[k]
         return self._run_task._python_interface.outputs[k]
@@ -174,8 +177,9 @@ class MapPythonTask(PythonTask):
         """
         task_index = self._compute_array_job_index()
         map_task_inputs = {}
-        for k in self.interface.inputs.keys():
-            map_task_inputs[k] = kwargs[k][task_index]
+        if self.interface:
+            for k in self.interface.inputs.keys():
+                map_task_inputs[k] = kwargs[k][task_index]
         return exception_scopes.user_entry_point(self._run_task.execute)(**map_task_inputs)
 
     def _raw_execute(self, **kwargs) -> Any:
@@ -184,19 +188,21 @@ class MapPythonTask(PythonTask):
         produces the full output collection.
         """
         outputs_expected = True
-        if not self.interface.outputs:
+        if self.interface and not self.interface.outputs:
             outputs_expected = False
         outputs = []
 
-        any_input_key = (
-            list(self._run_task.interface.inputs.keys())[0]
-            if self._run_task.interface.inputs.items() is not None
-            else None
-        )
+        any_input_key = ()
+        if self._run_task.interface:
+            any_input_key = (
+                list(self._run_task.interface.inputs.keys())[0]
+                if self._run_task.interface.inputs.items() is not None
+                else None
+            )
 
-        for i in range(len(kwargs[any_input_key])):
+        for i in range(len(kwargs[any_input_key])):  # type: ignore
             single_instance_inputs = {}
-            for k in self.interface.inputs.keys():
+            for k in self.interface.inputs.keys() if self.interface else []:
                 single_instance_inputs[k] = kwargs[k][i]
             o = exception_scopes.user_entry_point(self._run_task.execute)(**single_instance_inputs)
             if outputs_expected:

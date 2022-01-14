@@ -6,7 +6,7 @@ import inspect
 import logging as _logging
 import typing
 from collections import OrderedDict
-from typing import Any, Dict, Generator, List, Optional, Tuple, Type, TypeVar, Union
+from typing import Any, Dict, Generator, List, Optional, Tuple, Type, TypeVar, Union, cast, get_args, get_origin
 
 from flytekit.common.exceptions.user import FlyteValidationException
 from flytekit.core import context_manager
@@ -103,10 +103,10 @@ class Interface(object):
         return r
 
     @property
-    def output_names(self) -> Optional[List[str]]:
+    def output_names(self) -> List[str]:
         if self.outputs:
             return [k for k in self.outputs.keys()]
-        return None
+        return []
 
     @property
     def inputs_with_defaults(self) -> typing.Dict[str, Tuple[Type, Any]]:
@@ -251,10 +251,10 @@ def transform_interface_to_list_interface(interface: Interface) -> Interface:
 def _change_unrecognized_type_to_pickle(t: Type[T]) -> Type[T]:
     try:
         if hasattr(t, "__origin__") and hasattr(t, "__args__"):
-            if t.__origin__ == list:
-                return typing.List[_change_unrecognized_type_to_pickle(t.__args__[0])]
-            elif t.__origin__ == dict and t.__args__[0] == str:
-                return typing.Dict[str, _change_unrecognized_type_to_pickle(t.__args__[1])]
+            if get_origin(t) == list:
+                return typing.List[_change_unrecognized_type_to_pickle(get_args(t)[0])]
+            elif get_origin(t) == dict and get_args(t)[0] == str:
+                return typing.Dict[str, _change_unrecognized_type_to_pickle(get_args(t)[1])]
         else:
             TypeEngine.get_transformer(t)
     except ValueError:
@@ -267,7 +267,7 @@ def _change_unrecognized_type_to_pickle(t: Type[T]) -> Type[T]:
     return t
 
 
-def transform_function_to_interface(fn: Callable, docstring: Optional[Docstring] = None) -> Interface:
+def transform_function_to_interface(fn: typing.Callable, docstring: Optional[Docstring] = None) -> Interface:
     """
     From the annotations on a task function that the user should have provided, and the output names they want to use
     for each output parameter, construct the TypedInterface object

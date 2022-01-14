@@ -83,7 +83,7 @@ def create_node(
 
     # When compiling, calling the entity will create a node.
     ctx = FlyteContext.current_context()
-    if ctx.compilation_state is not None and ctx.compilation_state.mode == 1:
+    if ctx and ctx.compilation_state is not None and ctx.compilation_state.mode == 1:
 
         outputs = entity(**kwargs)
         # This is always the output of create_and_link_node which returns create_task_output, which can be

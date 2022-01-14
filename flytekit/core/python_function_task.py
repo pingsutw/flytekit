@@ -275,13 +275,13 @@ class PythonFunctionTask(PythonAutoContainerTask[T]):
         """
         ctx = FlyteContextManager.current_context()
 
-        if ctx.execution_state and ctx.execution_state.mode == ExecutionState.Mode.LOCAL_WORKFLOW_EXECUTION:
+        if ctx and ctx.execution_state and ctx.execution_state.mode == ExecutionState.Mode.LOCAL_WORKFLOW_EXECUTION:
             updated_exec_state = ctx.execution_state.with_params(mode=ExecutionState.Mode.TASK_EXECUTION)
             with FlyteContextManager.with_context(ctx.with_execution_state(updated_exec_state)):
                 logger.info("Executing Dynamic workflow, using raw inputs")
                 return exception_scopes.user_entry_point(task_function)(**kwargs)
 
-        if ctx.execution_state and ctx.execution_state.mode == ExecutionState.Mode.TASK_EXECUTION:
+        if ctx and ctx.execution_state and ctx.execution_state.mode == ExecutionState.Mode.TASK_EXECUTION:
             is_fast_execution = bool(
                 ctx.execution_state
                 and ctx.execution_state.additional_context
@@ -296,7 +296,7 @@ class PythonFunctionTask(PythonAutoContainerTask[T]):
 
             return self.compile_into_workflow(ctx, task_function, **kwargs)
 
-        if ctx.execution_state and ctx.execution_state.mode == ExecutionState.Mode.LOCAL_TASK_EXECUTION:
+        if ctx and ctx.execution_state and ctx.execution_state.mode == ExecutionState.Mode.LOCAL_TASK_EXECUTION:
             return exception_scopes.user_entry_point(task_function)(**kwargs)
 
         raise ValueError(f"Invalid execution provided, execution state: {ctx.execution_state}")

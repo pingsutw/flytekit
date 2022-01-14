@@ -159,9 +159,7 @@ def test_wf1():
 
     @task
     def t3(a: int) -> nt:
-        return nt(
-            a + 2,
-        )
+        return nt(a + 2)  # type: ignore
 
     assert t3.python_interface.output_tuple_name == "SingleNT"
     assert t3.interface.outputs["t1_int_output"] is not None

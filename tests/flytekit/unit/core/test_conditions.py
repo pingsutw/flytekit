@@ -270,11 +270,11 @@ def test_subworkflow_condition_named_tuple():
 
     @task
     def t() -> nt:
-        return nt(5, "foo")
+        return nt(5, "foo")  # type: ignore
 
     @workflow
     def wf1() -> nt:
-        return nt(3, "bar")
+        return nt(3, "bar")  # type: ignore
 
     @workflow
     def branching(x: int) -> nt:
@@ -289,9 +289,7 @@ def test_subworkflow_condition_single_named_tuple():
 
     @task
     def t() -> nt:
-        return nt(
-            5,
-        )
+        return nt(5)  # type: ignore
 
     @workflow
     def wf1() -> nt:
