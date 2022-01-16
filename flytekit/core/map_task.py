@@ -121,7 +121,7 @@ class MapPythonTask(PythonTask):
 
     def execute(self, **kwargs) -> Any:
         ctx = FlyteContextManager.current_context()
-        if ctx.execution_state and ctx.execution_state.mode == ExecutionState.Mode.TASK_EXECUTION:
+        if ctx and ctx.execution_state and ctx.execution_state.mode == ExecutionState.Mode.TASK_EXECUTION:
             return self._execute_map_task(ctx, **kwargs)
 
         return self._raw_execute(**kwargs)
@@ -138,7 +138,7 @@ class MapPythonTask(PythonTask):
         if var_name is None:
             return offset
         else:
-            return offset + int(os.environ.get(var_name))
+            return offset + int(os.environ.get(var_name, "0"))
 
     @property
     def _outputs_interface(self) -> Dict[Any, Variable]:
