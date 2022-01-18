@@ -3,7 +3,7 @@ name: Build
 on:
   push:
   schedule:
-    - cron: 20 * * * *
+   - cron: 20 * * * *
 
 jobs:
   build-plugins:
