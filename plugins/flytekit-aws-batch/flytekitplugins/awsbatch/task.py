@@ -56,14 +56,13 @@ class AWSBatchFunctionTask(PythonFunctionTask):
 
     def get_command(self, settings: SerializationSettings) -> List[str]:
         container_args = [
-            "pyflyte-map-execute",
+            "pyflyte-execute",
             "--inputs",
             "{{.input}}",
             "--output-prefix",
-            "{{.outputPrefix}}",
+            "{{.outputPrefix}}/0",
             "--raw-output-data-prefix",
             "{{.rawOutputDataPrefix}}",
-            "--is-aws-batch-single-job",
             "--resolver",
             self.task_resolver.location,
             "--",
