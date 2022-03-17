@@ -127,7 +127,11 @@ class TypeTransformer(typing.Generic[T]):
         )
 
     @abstractmethod
-    def to_html(self, ctx: FlyteContext, python_val: T):
+    def to_html(self, ctx: FlyteContext, python_val: T, expected_python_type: Type[T]) -> str:
+        """
+        TODO(Kevin): docs
+        Converts any python val (dataframe, int, float) to a html string, and it will be wrapped in the HTML div
+        """
         return str(python_val)
 
     def __repr__(self):
@@ -678,9 +682,9 @@ class TypeEngine(typing.Generic[T]):
         return transformer.to_python_value(ctx, lv, expected_python_type)
 
     @classmethod
-    def to_html(cls, ctx: FlyteContext, python_val: typing.Any, python_type: Type):
+    def to_html(cls, ctx: FlyteContext, python_val: typing.Any, python_type: Type) -> str:
         transformer = cls.get_transformer(python_type)
-        return transformer.to_html(ctx, python_val)
+        return transformer.to_html(ctx, python_val, python_type)
 
     @classmethod
     def named_tuple_to_variable_map(cls, t: typing.NamedTuple) -> _interface_models.VariableMap:
